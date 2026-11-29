@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A real-robot study of tactile forecasts for egg pick-and-place and a simulated study of tactile feedback for USB recovery.">
+  <meta property="og:title" content="Evaluating Tactile Forecasts and Feedback for Dexterous Action Selection">
+  <meta property="og:description" content="Two studies of tactile information in dexterous manipulation, from forecasting fingertip forces to choosing a post-contact retry.">
+  <title>Evaluating Tactile Forecasts and Feedback for Dexterous Action Selection</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <nav class="wrap site-nav" aria-label="Project navigation">
+      <a class="wordmark" href="#top">Tactile Action Selection</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#forecasting">Forecasting</a>
+        <a href="#recovery">Recovery</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="content">
+    <header class="hero wrap">
+      <h1>Evaluating Tactile Forecasts and Feedback for Dexterous Action Selection</h1>
+      <p class="byline">Anonymous Authors</p>
+
+      <div class="experiment-previews">
+        <a class="experiment" href="#forecasting">
+          <img src="assets/egg-grasp.webp" width="720" height="392"
+               alt="Wrist camera view of a robotic hand grasping an egg">
+          <div class="experiment-label">
+            <span>Real robot</span>
+            <strong>Egg pick-and-place</strong>
+          </div>
+        </a>
+        <a class="experiment" href="#recovery">
+          <img src="assets/usb-insertion.webp" width="502" height="286"
+               alt="Simulated wrist camera view of a robot hand inserting a USB plug">
+          <div class="experiment-label">
+            <span>Simulation</span>
+            <strong>USB insertion recovery</strong>
+          </div>
+        </a>
+      </div>
+    </header>
+
+    <section class="wrap section" id="abstract" aria-labelledby="abstract-heading">
+      <div class="reading">
+        <h2 id="abstract-heading">Abstract</h2>
+        <p>Contact-rich manipulation requires comparing what several motions might do from the same contact state. We examine two ways of using touch for this decision: forecasting how candidate motions change fingertip wrenches and using measured wrenches to choose a retry after contact.</p>
+        <p>In a real-robot egg pick-and-place study, conditioning on the executed action improved one-second forecast skill from <strong>0.429 to 0.683</strong> relative to persistence across 13 held-out rollouts. The calibration interval for force differences among candidates was wide and crossed zero. In a separate simulated USB insertion study, a decoder that used joint state and fingertip wrenches completed <strong>10/10</strong> matched starts, compared with <strong>4/10</strong> for a state-only decoder, <strong>5/10</strong> for each fixed direction, and <strong>0/10</strong> for the visual policy alone.</p>
+      </div>
+      <figure class="figure">
+        <a href="assets/study-overview.webp" aria-label="Open the full-size study design figure">
+          <img src="assets/study-overview.webp" width="1736" height="812" loading="lazy" decoding="async"
+               alt="Study design showing fingertip observations, randomized execution of one of four action chunks, and three USB controller branches">
+        </a>
+        <figcaption>The egg study observes one randomly selected action per decision. The USB study compares controllers from the same post-approach contact start.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section" id="forecasting" aria-labelledby="forecast-heading">
+      <div class="reading">
+        <h2 id="forecast-heading">Real-Robot Tactile Forecasting</h2>
+        <p>On an OpenArm with a Sharpa Wave hand, a π<sub>0.5</sub> policy proposed four one-second action chunks at each decision. We selected one uniformly at random and recorded the fingertip response. The collection spans 51 rollouts, with 1,275 decisions retained in the archived candidate analysis.</p>
+        <p>A shared multilayer perceptron forecasts changes in fingertip force and torque from recent wrench history, joint positions, and the proposed action chunk. The fully conditioned model improved one-second forecasting skill on executed motions. The largest reductions in force error appeared during sustained contact and at release.</p>
+
+        <div class="table-wrap">
+          <table class="forecast-table">
+            <caption>Archived one-second forecasts on 13 held-out rollouts</caption>
+            <thead>
+              <tr>
+                <th scope="col">Predictor inputs</th>
+                <th scope="col" class="number">Skill vs. persistence</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight"><th scope="row">Wrench history, joints, action</th><td class="number">0.683</td></tr>
+              <tr><th scope="row">Wrench history, joints</th><td class="number">0.429</td></tr>
+              <tr><th scope="row">Action only</th><td class="number">0.547</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">A forecast of no change scores zero. Both reduced-input models were retrained.</p>
+      </div>
+
+      <figure class="figure figure-narrow">
+        <a href="assets/egg-results.webp" aria-label="Open the full-size force forecasting figure">
+          <img src="assets/egg-results.webp" width="1610" height="580" loading="lazy" decoding="async"
+               alt="Force error decreases in sustained contact and release. Candidate-difference calibration has a slope of 0.047 and a 95 percent interval from minus 0.961 to 0.969.">
+        </a>
+        <figcaption>Left panel shows force error reduction by contact phase. Right panel shows candidate-difference calibration. Both use 95% whole-rollout bootstrap intervals.</figcaption>
+      </figure>
+
+      <div class="reading">
+        <h3>How well do forecasts distinguish candidate actions?</h3>
+        <p>The estimated calibration slope was <strong>0.047</strong>, with a 95% interval of <strong>[−0.961, 0.969]</strong>. Each decision yields one measured future. The interval leaves substantial uncertainty about whether predicted force differences track the differences relevant to choosing among candidates.</p>
+      </div>
+    </section>
+
+    <section class="wrap section" id="recovery" aria-labelledby="recovery-heading">
+      <div class="reading">
+        <h2 id="recovery-heading">Simulated USB Recovery</h2>
+        <p>In Isaac Lab, we replayed the same approach to the USB socket with offsets of ±0.75 mm in each of five held-out scenes. After contact, a decoder picked one lateral correction sign from either joint positions alone or joint positions plus fingertip wrenches (F6). Both used the same lift, shift, and reinsert motion before handing off to the frozen visual diffusion policy.</p>
+      </div>
+
+      <figure class="figure">
+        <a href="assets/usb-sequence.webp" aria-label="Open the full-size USB camera sequence">
+          <img src="assets/usb-sequence.webp" width="1592" height="720" loading="lazy" decoding="async"
+               alt="Head and left wrist views of the simulated USB plug at approach, insertion, and release while seated">
+        </a>
+        <figcaption>Simulated USB insertion from the head camera (top) and left wrist camera (bottom).</figcaption>
+      </figure>
+
+      <div class="reading">
+        <h3>Completion across ten matched starts</h3>
+        <div class="table-wrap">
+          <table class="usb-table">
+            <caption class="sr-only">Simulated USB completions by controller and offset</caption>
+            <thead>
+              <tr>
+                <th scope="col">Controller</th>
+                <th scope="col" class="number">−0.75 mm</th>
+                <th scope="col" class="number">+0.75 mm</th>
+                <th scope="col" class="number">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight"><th scope="row">State + F6 retry</th><td class="number">5/5</td><td class="number">5/5</td><td class="number">10/10</td></tr>
+              <tr><th scope="row">State-only retry</th><td class="number">4/5</td><td class="number">0/5</td><td class="number">4/10</td></tr>
+              <tr><th scope="row">Fixed negative</th><td class="number">5/5</td><td class="number">0/5</td><td class="number">5/10</td></tr>
+              <tr><th scope="row">Fixed positive</th><td class="number">0/5</td><td class="number">5/5</td><td class="number">5/10</td></tr>
+              <tr><th scope="row">Visual policy only</th><td class="number">0/5</td><td class="number">0/5</td><td class="number">0/10</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Strict completion requires insertion, release, and final retention. Exactly one fixed direction completed at each start.</p>
+      </div>
+
+      <div class="result-example">
+        <figure class="figure">
+          <a href="assets/usb-process.webp" aria-label="Open the full-size USB recovery traces">
+            <img src="assets/usb-process.webp" width="871" height="734" loading="lazy" decoding="async"
+                 alt="USB plug depth and maximum fingertip force traces for the F6 retry, state-only retry, and visual policy">
+          </a>
+        </figure>
+        <div>
+          <h3>One positive-offset recovery</h3>
+          <p>The F6 retry seated the plug, while the state-only retry stalled near the rim before retracting. Both controllers handed off to the visual policy at 5.90 seconds.</p>
+        </div>
+      </div>
+
+      <div class="reading">
+        <details>
+          <summary>Per-start outcomes and cutoff sensitivity</summary>
+          <figure class="figure">
+            <a href="assets/usb-matrix.webp" aria-label="Open the full-size per-start completion matrix">
+              <img src="assets/usb-matrix.webp" width="1080" height="384" loading="lazy" decoding="async"
+                   alt="Across ten matched starts, the visual policy completed none, the state-only retry completed four negative-offset starts, and the state-plus-F6 retry completed all ten.">
+            </a>
+          </figure>
+          <p>Relaxing the upper final-depth cutoff by 1 μm raises the state-only result to 5/10. The F6 result remains 10/10, and each fixed direction remains at 5/10.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="wrap section discussion" id="discussion" aria-labelledby="discussion-heading">
+      <div class="reading">
+        <h2 id="discussion-heading">Discussion</h2>
+        <p>The real-robot study shows that action conditioning improves forecasting for executed motions. Testing whether forecast-based selection improves egg handling requires a direct comparison with randomized selection under the same policy. The USB result covers one post-contact correction axis in simulation, at two offsets across five scenes. Hardware insertion and broader contact conditions remain open.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-content">
+      <span>Tactile Action Selection</span>
+      <a href="#top">Back to top</a>
+    </div>
+  </footer>
+</body>
+</html>
